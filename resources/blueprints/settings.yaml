@@ -60,6 +60,7 @@ tabs:
                             validate:
                               - required
                               - url
+                              - beacon_public_url
                         -
                           handle: key
                           field:
@@ -132,6 +133,7 @@ tabs:
                             validate:
                               - required
                               - url
+                              - beacon_public_url
                         -
                           handle: key
                           field:
@@ -280,6 +282,7 @@ tabs:
                             validate:
                               - required
                               - url
+                              - beacon_public_url
                         -
                           handle: key
                           field:
@@ -343,6 +346,7 @@ tabs:
                             validate:
                               - required
                               - url
+                              - beacon_public_url
                         -
                           handle: user_agent
                           field:
@@ -575,6 +579,7 @@ tabs:
                             validate:
                               - required
                               - url
+                              - beacon_public_url
                         -
                           handle: key
                           field:

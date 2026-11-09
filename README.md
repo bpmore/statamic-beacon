@@ -126,6 +126,25 @@ Every remote driver takes `url`, `poll` (seconds between fetches, default
 shown after the last successful fetch, default 24 hours), `headers`, and
 `teaser_marker` (default `<!--noteaser-->`).
 
+### Where a source may point
+
+A source address can be typed into the settings screen, and whatever it
+answers with is shown on every page, so Beacon fetches from public
+addresses only. An address on this server, on the private network, in a
+link-local range (where a cloud provider's metadata service lives) or in
+any other reserved range is refused: on the settings screen as the
+address is saved, and again at fetch time, for every address the name
+resolves to and for every redirect along the way. The fetch connects to
+the address that passed the check, not to whatever the name answers a
+moment later.
+
+For a feed that really does live on the private network, set
+`outbound.allow_private_hosts` to `true`, or name the host in
+`outbound.allow_hosts`, in `config/statamic-beacon.php`. Neither is on
+the settings screen, on purpose: the person who can type an address
+should not be the one who can also switch off the check on where it may
+point.
+
 ### What happens when a feed breaks
 
 An unreachable, slow, malformed or empty feed renders nothing and never
