@@ -101,6 +101,8 @@ final class Poller
 
         try {
             $response = $this->transport->send($request);
+        } catch (UnsafeUrl $e) {
+            return $this->failed($source, $before, $now, 'Refused to fetch: '.$e->getMessage(), $now->modify('+'.self::FAILURE_BACKOFF.' seconds'));
         } catch (TransportFailed $e) {
             return $this->failed($source, $before, $now, 'Could not reach the source: '.$e->getMessage(), $now->modify('+'.self::FAILURE_BACKOFF.' seconds'));
         } catch (Throwable $e) {

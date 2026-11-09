@@ -44,6 +44,11 @@ abstract class TestCase extends AddonTestCase
         parent::setUp();
 
         \Statamic\Facades\Blueprint::setDirectory(sys_get_temp_dir().'/beacon-blueprints-'.getmypid());
+
+        // Every name a test fetches resolves to one public address, and
+        // nothing resolves for real. A test that needs a name to answer
+        // differently swaps in its own map.
+        $this->app->instance(\Bpmore\Beacon\Fetch\HostResolver::class, new FakeResolver);
     }
 
     protected function tearDown(): void

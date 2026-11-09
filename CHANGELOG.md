@@ -1,5 +1,11 @@
 # Release Notes
 
+## Unreleased
+
+### What's fixed
+- Remote sources fetch from public addresses only. A source address on this server, on the private network, in a link-local range (where a cloud provider's metadata service lives) or in any other reserved range is refused on the settings screen as it is saved and again at fetch time, for every address the name resolves to and for every redirect along the way. The fetch connects to the address that passed the check. `outbound.allow_private_hosts` and `outbound.allow_hosts` in the config file, and only there, are the override for a feed that lives on the private network.
+- A redirect to another host no longer carries the source's access token with it.
+
 ## 0.1.6 (2026-09-17)
 
 ### What's improved

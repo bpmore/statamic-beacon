@@ -141,3 +141,30 @@ request would actually render a preview: parameter present, value in the
 enum, signed-in user with the permission. Everyone else gets the cached
 page, which shows no preview anyway.
 
+
+## Remote sources resolve to public addresses only
+
+A source URL is typed into the settings screen, so anyone who can edit
+addon settings can write one, and what it answers with renders on every
+page. Laravel's `url` rule accepts a loopback, private or link-local
+address as readily as a feed, which made the banner a way to read a
+cloud instance's metadata service or anything on the private network.
+The transport now checks the scheme, resolves the host, refuses any
+address in a loopback, private, link-local, carrier-grade NAT, multicast,
+reserved or documentation range (the IPv6 local, mapped, NAT64 and 6to4
+forms included), pins the socket to the address that passed with
+`CURLOPT_RESOLVE` so a name cannot change its answer between the check
+and the connect, and follows redirects itself so each hop is checked the
+same way, five at most. The screen runs the same check as a validation
+rule so the refusal shows under the field. An unresolvable name is not a
+refusal: a DNS blip must not block a save.
+
+Turned down: a hostname denylist (the metadata service has many names and
+a numeric address has many spellings; the resolver sees through all of
+them, which is why `2130706433` is refused as 127.0.0.1); checking the
+first address only (a name with one public and one private record passes
+that); letting the client follow redirects (the first URL is checked and
+the second is not). The override, `outbound.allow_private_hosts` and
+`outbound.allow_hosts`, lives in the config file and nowhere else. A
+setting on the screen would let the person typing the address also
+switch off the check on where it may point.
