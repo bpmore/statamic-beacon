@@ -113,7 +113,9 @@ final class Poller
             $after = $with->withNotModified($now);
             $this->store->put($key, $after->toArray());
 
-            return new PollResult($source->key, $after, false, true, false, 'not modified');
+            $changed = $before->alerts !== [] && $before->isStale($now, $source->maxAge);
+
+            return new PollResult($source->key, $after, $changed, true, false, 'not modified');
         }
 
         if ($response->status === 403 || $response->status === 429) {
