@@ -94,6 +94,59 @@ it('clears the static cache when a remote poll changes the banner and not when i
     \Illuminate\Support\Facades\Http::assertSentCount(4);
 });
 
+it('clears the static cache when a remote alert becomes stale and when a 304 makes it fresh again', function () {
+    config()->set('statamic-beacon.sources', [
+        ['driver' => 'http', 'key' => 'wordpress', 'url' => 'https://feed.example/alerts', 'poll' => 300, 'max_age' => 600],
+    ]);
+    config()->set('statamic-beacon.audience', 'campus');
+    $clock = FrozenClock::at('2026-03-01T09:00:00Z');
+    app()->instance(Clock::class, $clock);
+
+    \Illuminate\Support\Facades\Http::fakeSequence()
+        ->push(wpFeed([wpPost(['urgent-campus'])]), 200, ['ETag' => '"v1"'])
+        ->push('', 500)
+        ->push('', 500)
+        ->push('', 304);
+
+    $beacon = app(Beacon::class);
+    $tick = function (string $at) use ($clock, $beacon) {
+        $clock->set(new DateTimeImmutable($at));
+
+        return $beacon->tick()['flushed'];
+    };
+
+    expect($tick('2026-03-01T09:00:00Z'))->toBeTrue()
+        ->and($beacon->active())->toHaveCount(1)
+        ->and($tick('2026-03-01T09:05:00Z'))->toBeFalse()
+        ->and($tick('2026-03-01T09:10:00Z'))->toBeFalse()
+        ->and($beacon->active())->toHaveCount(1)
+        ->and($tick('2026-03-01T09:11:00Z'))->toBeTrue()
+        ->and($beacon->active())->toBe([])
+        ->and($tick('2026-03-01T09:12:00Z'))->toBeFalse()
+        ->and($tick('2026-03-01T09:15:00Z'))->toBeTrue()
+        ->and($beacon->active())->toHaveCount(1);
+
+    Event::assertDispatchedTimes(StaticCacheCleared::class, 3);
+});
+
+it('clears the static cache if the first poll after expiration returns an empty feed', function () {
+    config()->set('statamic-beacon.sources', [
+        ['driver' => 'http', 'key' => 'wordpress', 'url' => 'https://feed.example/alerts', 'poll' => 300, 'max_age' => 600],
+    ]);
+    $clock = FrozenClock::at('2026-03-01T09:00:00Z');
+    app()->instance(Clock::class, $clock);
+    \Illuminate\Support\Facades\Http::fakeSequence()
+        ->push(wpFeed([wpPost(['urgent-campus'])]))
+        ->push(wpFeed([], 0));
+
+    $beacon = app(Beacon::class);
+    expect($beacon->tick()['flushed'])->toBeTrue();
+    $clock->set(new DateTimeImmutable('2026-03-01T09:11:00Z'));
+    expect($beacon->tick()['flushed'])->toBeTrue();
+
+    Event::assertDispatchedTimes(StaticCacheCleared::class, 2);
+});
+
 it('serves the remote alert from the stored snapshot on a page request without fetching', function () {
     config()->set('statamic-beacon.sources', [
         ['driver' => 'http', 'key' => 'wordpress', 'url' => 'https://feed.example/alerts', 'poll' => 300],

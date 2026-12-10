@@ -231,7 +231,7 @@ final class Beacon
     /**
      * One minute's work: poll the remote sources that are due, notice
      * alerts whose start or end has just passed, and clear the page cache
-     * when either changed what a visitor would see.
+     * when an alert changes, starts, ends or gets too old to serve.
      *
      * @return array{polled: list<PollResult>, boundaries: list<string>, flushed: bool}
      */
@@ -241,12 +241,14 @@ final class Beacon
         $state = $this->store->get(self::STATE_KEY) ?? [];
         $since = isset($state['last_tick_at']) && is_string($state['last_tick_at']) ? new DateTimeImmutable($state['last_tick_at']) : $now->modify('-1 minute');
 
+        // Check before polling can replace the snapshot with an empty feed.
+        $expired = $this->remotePayloadExpired($since, $now);
         $polled = $this->poll($force);
         $flush = array_reduce($polled, fn (bool $carry, PollResult $r) => $carry || $r->changed, false);
 
         $crossed = Selector::crossingBoundary($this->all(), $since, $now);
         $boundaries = array_map(fn (Alert $a) => $a->id, $crossed);
-        $flush = $flush || $crossed !== [];
+        $flush = $flush || $crossed !== [] || $expired;
 
         if ($flush) {
             $this->flush();
@@ -258,6 +260,25 @@ final class Beacon
         ]);
 
         return ['polled' => $polled, 'boundaries' => $boundaries, 'flushed' => $flush];
+    }
+
+    private function remotePayloadExpired(DateTimeImmutable $since, DateTimeImmutable $now): bool
+    {
+        foreach ($this->definitions() as $source) {
+            if (! $source->isRemote()) {
+                continue;
+            }
+
+            $snapshot = $this->poller->snapshot($source);
+
+            // A failed or skipped poll can leave a once-servable alert in
+            // the static cache after the renderer has stopped serving it.
+            if ($snapshot->alerts !== [] && ! $snapshot->isStale($since, $source->maxAge) && $snapshot->isStale($now, $source->maxAge)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
