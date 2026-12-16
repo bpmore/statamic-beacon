@@ -142,6 +142,22 @@ than the source's retention ceiling (default 24 hours), after which
 nothing from that source shows. A source that answers "no alerts" clears
 its banner; a source that fails to answer does not.
 
+### Where a source may point
+
+Beacon fetches from public addresses only. An address on this server, on
+the private network, in a link-local range (where a cloud provider's
+metadata service lives) or in any other reserved range is refused on the
+settings screen as it is saved, and again at fetch time: every address
+the name resolves to is checked, the fetch connects to the address that
+passed, and every redirect is checked the same way. A refused source
+shows "Refused to fetch" as its last error on the Beacon page.
+
+For a feed that really does live on the private network, set
+`outbound.allow_private_hosts` to `true`, or name the host in
+`outbound.allow_hosts`, in `config/statamic-beacon.php`. Neither is on
+the settings screen, so the person who can type an address cannot also
+switch off the check.
+
 ### Preview
 
 A signed-in user with the "View Beacon previews" permission (Users,

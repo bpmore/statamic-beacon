@@ -96,6 +96,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Where a source may point
+    |--------------------------------------------------------------------------
+    |
+    | A source address can be typed into the settings screen, and what it
+    | answers with is shown on every page. So a source may point only at a
+    | public address: not this server, not the private network, not a cloud
+    | provider's metadata service. Every address a name resolves to is
+    | checked, the fetch is pinned to the address that passed, and every
+    | redirect is checked again. The screen refuses an address that fails.
+    |
+    | `allow_private_hosts` switches the check off for a feed that really
+    | does live on the private network. `allow_hosts` exempts named hosts
+    | and keeps the check for everything else. Both are read from this file
+    | only; the settings screen cannot change them.
+    |
+    */
+    'outbound' => [
+        'allow_private_hosts' => env('BEACON_ALLOW_PRIVATE_HOSTS', false),
+        'allow_hosts' => [
+            // 'alerts.intranet.example.edu',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Local collection
     |--------------------------------------------------------------------------
     |
